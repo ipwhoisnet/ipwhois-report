@@ -1,0 +1,14 @@
+pkgbase = ipwhois-report
+	pkgdesc = Report attacking IP addresses to the IPWHOIS.net Blacklist, with a ready Fail2Ban action
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/ipwhoisnet/ipwhois-report
+	arch = any
+	license = MIT
+	depends = sh
+	depends = curl
+	optdepends = fail2ban: report every new ban automatically
+	source = ipwhois-report-1.0.0.tar.gz::https://github.com/ipwhoisnet/ipwhois-report/archive/refs/tags/v1.0.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = ipwhois-report

@@ -1,0 +1,24 @@
+# Maintainer: IPWHOIS.net <info at ipwhois dot net>
+pkgname=ipwhois-report
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Report attacking IP addresses to the IPWHOIS.net Blacklist, with a ready Fail2Ban action"
+arch=('any')
+url="https://github.com/ipwhoisnet/ipwhois-report"
+license=('MIT')
+depends=('sh' 'curl')
+optdepends=('fail2ban: report every new ban automatically')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$pkgver"
+  sh test/run.sh
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 bin/ipwhois-report "$pkgdir/usr/bin/ipwhois-report"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

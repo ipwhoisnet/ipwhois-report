@@ -1,0 +1,36 @@
+name: ipwhois-report
+base: core24
+version: '1.0.0'
+summary: Report attacking IP addresses to the IPWHOIS.net Blacklist
+description: |
+  ipwhois-report sends IP addresses that attack your server to the free
+  IPWHOIS.net Blacklist, and prints a ready Fail2Ban action that does it
+  for every new ban.
+
+    ipwhois-report report 192.0.2.7 brute-force
+    sudo sh -c 'ipwhois-report action > /etc/fail2ban/action.d/ipwhois.conf'
+
+  Then add "ipwhois[bl_type=brute-force]" to the action of a Fail2Ban jail.
+  Only the banned IP, the report type and the jail name are sent.
+  Blacklist: https://ipwhois.net/blacklist
+icon: snap/icon.png
+license: MIT
+website: https://ipwhois.net/blacklist/fail2ban
+contact: info@ipwhois.net
+source-code: https://github.com/ipwhoisnet/ipwhois-report
+grade: stable
+confinement: strict
+
+apps:
+  ipwhois-report:
+    command: bin/ipwhois-report
+    plugs: [network]
+
+parts:
+  ipwhois-report:
+    plugin: dump
+    source: .
+    stage:
+      - bin/ipwhois-report
+    stage-packages:
+      - curl

@@ -1,0 +1,92 @@
+#!/bin/sh
+# ipwhois-report: send an IP address to the IPWHOIS.net Blacklist, or print the Fail2Ban action that does it.
+# https://github.com/ipwhoisnet/ipwhois-report
+set -eu
+
+VERSION="1.0.0"
+API="${IPWHOIS_REPORT_URL:-https://bl.ipwhois.net/api/report}"
+TYPES="brute-force scan spam bot ddos web-attack phishing malware other"
+
+usage() {
+    cat <<USAGE
+ipwhois-report $VERSION
+
+  ipwhois-report report <ip> [type] [message]   send one IP to the IPWHOIS.net Blacklist
+  ipwhois-report action                        print a Fail2Ban action that uses this command
+  ipwhois-report types                         list the report types
+  ipwhois-report version
+
+Types: $TYPES (default: brute-force).
+
+Set it up with Fail2Ban:
+  sudo sh -c 'ipwhois-report action > /etc/fail2ban/action.d/ipwhois.conf'
+then add "ipwhois" to the action of a jail, for example in /etc/fail2ban/jail.d/ipwhois.local:
+  [sshd]
+  action = %(action_)s
+           ipwhois[bl_type=brute-force]
+USAGE
+}
+
+valid_ip() {
+    case "$1" in
+        *[!0-9a-fA-F:.]*|'') return 1 ;;
+    esac
+    case "$1" in
+        *:*) return 0 ;;
+    esac
+    old_ifs=$IFS; IFS=.
+    # shellcheck disable=SC2086
+    set -- $1
+    IFS=$old_ifs
+    [ $# -eq 4 ] || return 1
+    for o in "$@"; do
+        case "$o" in ''|*[!0-9]*) return 1 ;; esac
+        [ ${#o} -le 3 ] && [ "$o" -le 255 ] || return 1
+    done
+}
+
+report() {
+    ip=${1:-}; type=${2:-brute-force}; message=${3:-Fail2Ban ban}
+    valid_ip "$ip" || { echo "ipwhois-report: not an IP address: $ip" >&2; exit 2; }
+    case " $TYPES " in *" $type "*) ;; *) echo "ipwhois-report: unknown type: $type (see: ipwhois-report types)" >&2; exit 2 ;; esac
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "$API" \
+        -A "ipwhois-report/$VERSION" \
+        --data-urlencode "ip=$ip" --data-urlencode "type=$type" \
+        --data-urlencode "message=$message" --data-urlencode "source=fail2ban") || code=000
+    case "$code" in
+        2??) echo "reported $ip ($type)" ;;
+        429) echo "rate limited, $ip not reported this time" ;;
+        *) echo "ipwhois-report: report of $ip failed (HTTP $code)" >&2; exit 1 ;;
+    esac
+}
+
+action() {
+    if [ -n "${SNAP:-}" ]; then self=/snap/bin/ipwhois-report; else self=$(command -v ipwhois-report || echo ipwhois-report); fi
+    cat <<CONF
+# Fail2Ban action: report each new ban to the IPWHOIS.net Blacklist.
+# Made by: ipwhois-report action ($VERSION)
+# Use in a jail:  action = %(action_)s
+#                          ipwhois[bl_type=brute-force]
+# bl_type: $TYPES
+
+[Definition]
+norestored = 1
+actionstart =
+actionstop =
+actioncheck =
+actionban = $self report <ip> <bl_type> "Fail2Ban <name> ban" >> /var/log/ipwhois-report.log 2>&1 || true
+actionunban =
+
+[Init]
+bl_type = brute-force
+CONF
+}
+
+case "${1:-}" in
+    report) shift; report "$@" ;;
+    action) action ;;
+    types) echo "$TYPES" | tr ' ' '\n' ;;
+    version|--version|-v) echo "$VERSION" ;;
+    help|--help|-h|'') usage ;;
+    *) echo "ipwhois-report: unknown command: $1" >&2; usage >&2; exit 2 ;;
+esac
