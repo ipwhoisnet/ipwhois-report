@@ -9,7 +9,7 @@ license=('MIT')
 depends=('sh' 'curl')
 optdepends=('fail2ban: report every new ban automatically')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('d7857900eb6c1a06c1f724f06974a7dc760fc4f4b352661f1cf97099273e43f6')
 
 check() {
   cd "$pkgname-$pkgver"

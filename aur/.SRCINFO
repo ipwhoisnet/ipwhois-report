@@ -9,6 +9,6 @@ pkgbase = ipwhois-report
 	depends = curl
 	optdepends = fail2ban: report every new ban automatically
 	source = ipwhois-report-1.0.0.tar.gz::https://github.com/ipwhoisnet/ipwhois-report/archive/refs/tags/v1.0.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = d7857900eb6c1a06c1f724f06974a7dc760fc4f4b352661f1cf97099273e43f6
 
 pkgname = ipwhois-report
